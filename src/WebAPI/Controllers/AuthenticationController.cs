@@ -4,6 +4,10 @@ using Application.Features.Authentication.Tokens.Commands;
 using Application.Features.Authentication.Tokens.DTOs;
 using Application.Features.Authentication.Login.Commands;
 using Application.Features.Authentication.Login.DTOs;
+using Application.Features.Authentication.Logout.DTOs;
+using Application.Features.Authentication.Logout.Commands;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace WebAPI.Controllers;
 
@@ -13,6 +17,7 @@ namespace WebAPI.Controllers;
 public sealed class AuthenticationController(ISender sender) : ControllerBase
 {
     [HttpPost("refresh-token")]
+    [Authorize]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
@@ -62,5 +67,17 @@ public sealed class AuthenticationController(ISender sender) : ControllerBase
         });
 
         return Ok(new TokenResponseDto(result.AccessToken, result.AccessTokenExpiration));
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    [ProducesResponseType(typeof(LogoutResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<LogoutResponseDto>> Logout(
+        CancellationToken cancellationToken)
+    {
+        HttpContext.Request.Cookies.TryGetValue("refreshToken", out var refreshToken);
+        var result = await sender.Send(new LogoutCommand(new LogoutRequestDto(refreshToken!)), cancellationToken);
+        return Ok(result);
     }
 }
