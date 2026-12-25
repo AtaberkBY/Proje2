@@ -7,7 +7,8 @@ using Application.Features.Authentication.Login.DTOs;
 using Application.Features.Authentication.Logout.DTOs;
 using Application.Features.Authentication.Logout.Commands;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Application.Features.Authentication.Register.DTOs;
+using Application.Features.Authentication.Register.Commands;
 
 namespace WebAPI.Controllers;
 
@@ -67,6 +68,27 @@ public sealed class AuthenticationController(ISender sender) : ControllerBase
         });
 
         return Ok(new TokenResponseDto(result.AccessToken, result.AccessTokenExpiration));
+    }
+
+    [HttpPost("register")]
+    [ProducesResponseType(typeof(RegisterRequestDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<RegisterResponseDto>> Register(
+        [FromBody] RegisterRequestDto registerRequestDto,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RegisterCommand(registerRequestDto), cancellationToken);
+        if (result is null) return BadRequest();
+        var RefreshToken = result.RefreshToken;
+        HttpContext.Response.Cookies.Append("refreshToken", RefreshToken.Token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = RefreshToken.Expiration
+        });
+        return Ok(new { result.Id, result.Name, result.Email, result.Role, result.AccessToken });
     }
 
     [HttpPost("logout")]
