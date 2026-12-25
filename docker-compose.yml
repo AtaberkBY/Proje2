@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: proje2-dbContainer
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: proje2_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - proje2_pgdata:/var/lib/postgresql/data
+
+volumes:
+  proje2_pgdata:
