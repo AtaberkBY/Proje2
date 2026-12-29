@@ -1,6 +1,7 @@
 using Application.Features.Abstractions.Authentication;
 using Application.Features.Abstractions.Persistence;
 using Application.Features.Authentication.Tokens.DTOs;
+using Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -12,7 +13,7 @@ namespace Infrastructure.Services;
 
 public class TokenGenerationService(IConfiguration config, ITokenRepository tokenRepository) : ITokenService
 {
-    private async Task<TokenDto> GenerateTokenAsync(Guid id, string role)
+    private async Task<TokenDto> GenerateTokenAsync(Guid id, RoleTypes role)
     {
         var TokenKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:AccessTokenSecret"]
               ?? throw new InvalidOperationException("Jwt:AccessTokenSecret ayarı bulunamadı.")));
@@ -21,7 +22,7 @@ public class TokenGenerationService(IConfiguration config, ITokenRepository toke
             Subject = new ClaimsIdentity(new[]
             {
             new Claim(JwtRegisteredClaimNames.Sub, id.ToString()),
-            new Claim("role", role),
+            new Claim("role", role.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                }),
             Issuer = config["Jwt:Issuer"],
@@ -36,7 +37,7 @@ public class TokenGenerationService(IConfiguration config, ITokenRepository toke
     }
 
     public async Task<(TokenDto, TokenDto)> GenerateTokensAsync(
-    Guid userId, string role, string? existingRefreshToken, CancellationToken cancellationToken = default)
+    Guid userId, RoleTypes role, string? existingRefreshToken, CancellationToken cancellationToken = default)
     {
         var days = int.Parse(config["RefreshTokenExpirationInDays"]
             ?? throw new InvalidOperationException("RefreshTokenExpirationInDays ayarı bulunamadı."));

@@ -2,6 +2,7 @@ using Domain.Entities;
 using Application.Features.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Domain.Exceptions;
+using Domain.Enums;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -12,6 +13,9 @@ public sealed class UserRepository(ApplicationDbContext context) : IUserReposito
 
     public async Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         => await context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public async Task<User?> GetByRoleAsync(RoleTypes role, CancellationToken cancellationToken = default)
+        => await context.Users.FirstOrDefaultAsync(u => u.Role == role, cancellationToken);
 
     public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default)
         => await context.Users.AsNoTracking().ToListAsync(cancellationToken);

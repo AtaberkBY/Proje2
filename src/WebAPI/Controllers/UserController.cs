@@ -3,6 +3,9 @@ using Application.Features.Users.DTOs;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Application.Features.Users.Queries.GetAllUsers;
+using Microsoft.AspNetCore.Authorization;
+using Domain.Enums;
+
 
 namespace WebAPI.Controllers;
 
@@ -25,6 +28,9 @@ public sealed class UserController(ISender sender) : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<UserResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    //[Authorize(Policy = "GetAll")]
+    [Authorize(Policy = "GetAll", Roles = nameof(RoleTypes.Admin))]
     public async Task<ActionResult<IReadOnlyList<UserResponseDto>>> GetAll(CancellationToken cancellationToken)
     {
         var result = await sender.Send(new GetAllUsersQuery(), cancellationToken);

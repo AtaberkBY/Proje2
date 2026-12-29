@@ -4,6 +4,7 @@ using Application.Features.Abstractions.Authentication;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using System.Security.Cryptography;
 
+//Password Based Key Derivation Function 2 
 public class Pbkdf2PasswordHashingService : IPasswordHashingService
 {
     private const int SaltSize = 16;

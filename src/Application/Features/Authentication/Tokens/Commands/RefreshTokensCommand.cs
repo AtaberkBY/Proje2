@@ -12,13 +12,13 @@ public class RefreshTokensCommandHandler(ITokenRepository tokenRepository, IToke
     public async Task<(TokenDto, TokenDto)> Handle(RefreshTokensCommand request, CancellationToken cancellationToken = default)
     {
         var token = await tokenRepository.GetByTokenValueAsync(request.RefreshToken, cancellationToken);
-        if (token is null) throw new Exception("Token not found");
+        if (token is null) throw new UnauthorizedAccessException("Refresh token süresi dolmuş veya geçersiz.");
 
         if (token.IsRevoked || token.ExpirationDate <= DateTime.UtcNow)
             throw new UnauthorizedAccessException("Refresh token süresi dolmuş veya geçersiz.");
 
         var user = await userRepository.GetByIdAsync(token.UserId, cancellationToken);
-        if (user is null) throw new Exception("User not found");
+        if (user is null) throw new Exception("Kullanıcı bulunamadı");
 
 
         var (newAccessToken, newRefreshToken) = await tokenGenerationService.GenerateTokensAsync(token.UserId, user.Role, request.RefreshToken, cancellationToken);

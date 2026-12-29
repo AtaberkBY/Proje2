@@ -13,10 +13,10 @@ public sealed class LoginCommandHandler(IUserRepository userRepository,
 {
     public async Task<LoginResponseDto> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var user = await userRepository.GetByEmailAsync(request.LoginRequestDto.Email, cancellationToken) ?? throw new Exception("User not found");
-        if (string.IsNullOrEmpty(request.LoginRequestDto.Password) || passwordHashingService.VerifyPassword(request.LoginRequestDto.Password, user.PasswordHash))
+        var user = await userRepository.GetByEmailAsync(request.LoginRequestDto.Email, cancellationToken) ?? throw new Exception("E-posta veya şifre yanlış.");
+        if (string.IsNullOrEmpty(request.LoginRequestDto.Password) || !passwordHashingService.VerifyPassword(user.PasswordHash, request.LoginRequestDto.Password))
         {
-            throw new Exception("Invalid email or password");
+            throw new Exception("E-posta veya şifre yanlış.");
         }
         var (AccessToken, RefreshToken) = await tokenGenerationService.GenerateTokensAsync(user.Id, user.Role, request.RefreshToken, cancellationToken);
         return new LoginResponseDto(user.Email, AccessToken.Token, AccessToken.Expiration, RefreshToken.Token, RefreshToken.Expiration);
