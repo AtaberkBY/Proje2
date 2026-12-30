@@ -7,10 +7,10 @@ public class LoginValidator : AbstractValidator<LoginCommand>
     public LoginValidator()
     {
         RuleFor(x => x.LoginRequestDto.Email)
-            .NotEmpty()
-            .EmailAddress();
+            .NotEmpty().WithMessage("Email adresi boş geçilemez.")
+            .EmailAddress().WithMessage("Geçersiz email adresi formatı.");
 
         RuleFor(x => x.LoginRequestDto.Password)
-            .NotEmpty();
+            .NotEmpty().WithMessage("Şifre boş geçilemez.");
     }
 }

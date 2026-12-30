@@ -1,6 +1,6 @@
 using Application.Features.Abstractions.Authentication;
 using Application.Features.Abstractions.Persistence;
-using Application.Features.Authentication.Tokens.DTOs;
+using Application.Features.Authentication.Token.DTOs;
 using Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;

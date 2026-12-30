@@ -1,5 +1,5 @@
 using Application.Features.Abstractions.Persistence;
-using Application.Features.Authentication.Tokens.DTOs;
+using Application.Features.Authentication.Token.DTOs;
 using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

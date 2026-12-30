@@ -9,20 +9,23 @@ using Domain.Enums;
 
 namespace WebAPI.Controllers;
 
-[ApiController]
+// ApiControllerBase'de var, burada tekrar etmeye gerek yok.
+// [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public sealed class UserController(ISender sender) : ControllerBase
+public sealed class UserController(ISender sender) : ApiControllerBase
 {
-    [HttpGet("{Id:guid}")]
+    [HttpGet("getbyfilter")]
     [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<UserResponseDto>> Get(
-        Guid Id,
+        [FromQuery] string? Email,
+        [FromQuery] Guid? Id,
         CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetUserQuery(Id), cancellationToken);
-        return Ok(result);
+        var queryDto = new GetUserQueryDto(Id, Email);
+        var result = await sender.Send(new GetUserQuery(queryDto), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
     }
 
 
@@ -31,9 +34,9 @@ public sealed class UserController(ISender sender) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     //[Authorize(Policy = "GetAll")]
     [Authorize(Policy = "GetAll", Roles = nameof(RoleTypes.Admin))]
-    public async Task<ActionResult<IReadOnlyList<UserResponseDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<UserResponseDto>>> GetAll(CancellationToken cancellationToken = default)
     {
         var result = await sender.Send(new GetAllUsersQuery(), cancellationToken);
-        return Ok(result);
+        return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
     }
 }

@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace Application.Features.Authentication.Register.Commands;
 
-public sealed class RegisterValidator : AbstractValidator<RegisterCommand>
+public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand>
 {
-    public RegisterValidator()
+    public RegisterCommandValidator()
     {
         RuleFor(x => x.RegisterRequestDto.Name)
             .NotEmpty().WithMessage("Ad boş olamaz.")

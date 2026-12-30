@@ -1,6 +1,5 @@
 using Application.Features.Abstractions.Persistence;
 using Infrastructure.Persistence;
-using Application.Common.Interfaces;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<ITokenRepository, TokenRepository>();
         services.AddScoped<ITokenService, TokenGenerationService>();
         services.AddScoped<IPasswordHashingService, Pbkdf2PasswordHashingService>();
+
         return services;
     }
 }

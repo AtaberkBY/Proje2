@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Application.Features.Authentication.Tokens.Commands;
-using Application.Features.Authentication.Tokens.DTOs;
+using Application.Features.Authentication.Token.Commands;
+using Application.Features.Authentication.Token.DTOs;
 using Application.Features.Authentication.Login.Commands;
 using Application.Features.Authentication.Login.DTOs;
 using Application.Features.Authentication.Logout.DTOs;
@@ -12,94 +12,109 @@ using Application.Features.Authentication.Register.Commands;
 
 namespace WebAPI.Controllers;
 
-[ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public sealed class AuthenticationController(ISender sender) : ControllerBase
+public sealed class AuthenticationController(ISender sender) : ApiControllerBase
 {
     [HttpPost("refresh-token")]
     [Authorize]
-    [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TokenResponseDto>> RefreshTokens(
         CancellationToken cancellationToken)
     {
         if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken)
-        || string.IsNullOrWhiteSpace(refreshToken))
+            || string.IsNullOrWhiteSpace(refreshToken))
         {
             return Problem(statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        var command = new RefreshTokensCommand(refreshToken);
-        var (AccessTokenResult, RefreshTokenResult) = await sender.Send(command, cancellationToken);
+        var result = await sender.Send(new RefreshTokensCommand(refreshToken), cancellationToken);
+        if (result.IsFailure)
+            return Problem(result.Error);
 
-        HttpContext.Response.Cookies.Append("refreshToken", RefreshTokenResult.Token,
+        var (accessTokenResult, refreshTokenResult) = result.Value;
+
+        HttpContext.Response.Cookies.Append("refreshToken", refreshTokenResult.Token,
         new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = RefreshTokenResult.Expiration
+            Expires = refreshTokenResult.Expiration
         });
 
-        return Ok(new TokenResponseDto(AccessTokenResult.Token, AccessTokenResult.Expiration));
+        return Ok(new TokenResponseDto(accessTokenResult.Token, accessTokenResult.Expiration));
+
     }
 
     [HttpPost("login")]
-    [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<TokenResponseDto>> Login(
-        [FromBody] LoginRequestDto LoginRequestDto,
+        [FromBody] LoginRequestDto loginRequestDto,
         CancellationToken cancellationToken)
     {
         HttpContext.Request.Cookies.TryGetValue("refreshToken", out var refreshToken);
-        var command = new LoginCommand(LoginRequestDto, refreshToken);
-        var result = await sender.Send(command, cancellationToken);
+        var result = await sender.Send(new LoginCommand(loginRequestDto, refreshToken), cancellationToken);
+        if (result.IsFailure)
+            return Problem(result.Error);
 
-        HttpContext.Response.Cookies.Append("refreshToken", result.RefreshToken,
+        var loginResponse = result.Value;
+
+        HttpContext.Response.Cookies.Append("refreshToken", loginResponse.RefreshToken,
         new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = result.RefreshTokenExpiration
+            Expires = loginResponse.RefreshTokenExpiration
         });
 
-        return Ok(new TokenResponseDto(result.AccessToken, result.AccessTokenExpiration));
+        return Ok(new TokenResponseDto(loginResponse.AccessToken, loginResponse.AccessTokenExpiration));
     }
 
     [HttpPost("register")]
-    [ProducesResponseType(typeof(RegisterRequestDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RegisterResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RegisterResponseDto>> Register(
         [FromBody] RegisterRequestDto registerRequestDto,
         CancellationToken cancellationToken)
     {
         var result = await sender.Send(new RegisterCommand(registerRequestDto), cancellationToken);
-        if (result is null) return BadRequest();
-        var RefreshToken = result.RefreshToken;
-        HttpContext.Response.Cookies.Append("refreshToken", RefreshToken.Token, new CookieOptions
+        if (result.IsFailure)
+            return Problem(result.Error);
+
+        var registerResponse = result.Value;
+        HttpContext.Response.Cookies.Append("refreshToken", registerResponse.RefreshToken.Token, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = RefreshToken.Expiration
+            Expires = registerResponse.RefreshToken.Expiration
         });
-        return Ok(new { result.Id, result.Name, result.Email, result.Role, result.AccessToken });
+
+        return Ok(new { registerResponse.Id, registerResponse.Name, registerResponse.Email, registerResponse.Role, registerResponse.AccessToken });
     }
 
     [HttpPost("logout")]
     [Authorize]
     [ProducesResponseType(typeof(LogoutResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LogoutResponseDto>> Logout(
         CancellationToken cancellationToken)
     {
-        HttpContext.Request.Cookies.TryGetValue("refreshToken", out var refreshToken);
-        var result = await sender.Send(new LogoutCommand(new LogoutRequestDto(refreshToken!)), cancellationToken);
-        return Ok(result);
+        if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken)
+            || string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var result = await sender.Send(new LogoutCommand(new LogoutRequestDto(refreshToken)), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : Problem(result.Error);
     }
 }

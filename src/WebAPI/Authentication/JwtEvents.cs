@@ -25,7 +25,7 @@ public static class JwtEvents
 
             var detail = context.AuthenticateFailure is SecurityTokenExpiredException
                 ? "Token süresi dolmuş."
-                : "Geçerli bir token gerekli.";
+                : "Geçersiz token.";
 
             return WriteProblemAsync(context.HttpContext, 401, "Unauthorized", detail);
         },
