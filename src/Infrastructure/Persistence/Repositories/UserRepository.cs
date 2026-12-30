@@ -3,6 +3,7 @@ using Application.Features.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Domain.Exceptions;
 using Domain.Enums;
+using Application.Features.Users.DTOs;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -11,31 +12,25 @@ public sealed class UserRepository(ApplicationDbContext context) : IUserReposito
     public async Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
         => await context.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-    public async Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        => await context.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+    public async Task<User?> GetUserByFilterAsync(GetUserQueryDto dto, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email) && dto.Id == Guid.Empty) return null;
+        IQueryable<User> query = context.Users.AsNoTracking();
 
-    public async Task<User?> GetByRoleAsync(RoleTypes role, CancellationToken cancellationToken = default)
-        => await context.Users.FirstOrDefaultAsync(u => u.Role == role, cancellationToken);
+        query = dto.Id.HasValue ? query.Where(u => u.Id == dto.Id) : query;
+        query = !string.IsNullOrWhiteSpace(dto.Email) ? query.Where(u => u.Email == dto.Email) : query;
 
-    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await context.Users.AsNoTracking().ToListAsync(cancellationToken);
+        return await query.CountAsync(cancellationToken) > 1 ? null : await query.FirstOrDefaultAsync(cancellationToken);
+    }
+
+
+    public async Task<IReadOnlyList<User>> GetAllUsersAsync(CancellationToken cancellationToken = default)
+        => await context.Users.AsNoTracking().OrderBy(u => u.CreatedDate).ToListAsync(cancellationToken);
 
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
         await context.Users.AddAsync(user, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
-        // try
-        // {
-        //     await context.SaveChangesAsync(cancellationToken);
-        // }
-        // catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        // {
-        //     SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-        //     ConstraintName: "IX_Users_Email",
-        // })
-        // {
-        //     throw new ConflictException("Bu e-posta adresi zaten kayıtlı.");
-        // }
     }
 
     public void Update(User user)

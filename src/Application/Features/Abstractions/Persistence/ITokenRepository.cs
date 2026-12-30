@@ -1,4 +1,4 @@
-using Application.Features.Authentication.Tokens.DTOs;
+using Application.Features.Authentication.Token.DTOs;
 using Domain.Entities;
 
 namespace Application.Features.Abstractions.Persistence;
