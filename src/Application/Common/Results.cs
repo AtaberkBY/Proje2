@@ -1,12 +1,5 @@
 namespace Application.Common;
 
-public enum ErrorType { Failure, Validation, NotFound, Conflict, Unauthorized, Forbidden }
-
-public sealed record Error(string Code, string Message, ErrorType Type = ErrorType.Failure)
-{
-    public static readonly Error None = new(string.Empty, string.Empty);
-}
-
 public class Result
 {
     protected Result(bool isSuccess, Error error)

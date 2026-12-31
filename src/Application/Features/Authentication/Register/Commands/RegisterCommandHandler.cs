@@ -2,7 +2,7 @@ using Application.Common;
 using Application.Features.Abstractions.Authentication;
 using Application.Features.Abstractions.Persistence;
 using Application.Features.Authentication.Register.DTOs;
-using Application.Features.Users.DTOs;
+using Application.Features.Users.GetUser.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using MediatR;
@@ -17,7 +17,7 @@ public sealed class RegisterCommandHandler(
 {
     public async Task<Result<RegisterResponseDto>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        if (await userRepository.GetUserByFilterAsync(new GetUserQueryDto(Id: null, Email: request.RegisterRequestDto.Email), cancellationToken) is not null)
+        if (await userRepository.GetUserByFilterAsync(new GetUserQueryDto(Id: null, Email: request.RegisterRequestDto.Email), cancellationToken: cancellationToken) is not null)
             return new Error("Auth.EmailAlreadyExists", "Bu e-posta adresi zaten kayıtlı.", ErrorType.Conflict);
 
         var user = new User(request.RegisterRequestDto.Name, request.RegisterRequestDto.Email, passwordHashingService.HashPassword(request.RegisterRequestDto.Password), RoleTypes.User);

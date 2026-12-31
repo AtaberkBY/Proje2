@@ -4,7 +4,7 @@ using Application.Features.Users.DTOs;
 using AutoMapper;
 using MediatR;
 
-namespace Application.Features.Users.Queries.GetAllUsers;
+namespace Application.Features.Users.GetAllUsers.Queries;
 
 public sealed class GetAllUsersQueryHandler(IUserRepository userRepository, IMapper mapper) : IRequestHandler<GetAllUsersQuery, Result<IReadOnlyList<UserResponseDto>>>
 {
