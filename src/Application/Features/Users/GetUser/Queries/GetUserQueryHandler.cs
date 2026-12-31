@@ -1,4 +1,4 @@
-namespace Application.Features.Users.Queries.GetUser;
+namespace Application.Features.Users.GetUser.Queries;
 
 using Application.Features.Users.DTOs;
 using MediatR;
@@ -10,7 +10,7 @@ public sealed class GetUserQueryHandler(IUserRepository userRepository, IMapper 
 {
     public async Task<Result<UserResponseDto>> Handle(GetUserQuery request, CancellationToken cancellationToken = default)
     {
-        var user = await userRepository.GetUserByFilterAsync(request.GetUserQueryDto, cancellationToken);
+        var user = await userRepository.GetUserByFilterAsync(request.GetUserQueryDto, cancellationToken: cancellationToken);
         if (user is null)
             return new Error("User.NotFound", "Kullanıcı bulunamadı.", ErrorType.NotFound);
 

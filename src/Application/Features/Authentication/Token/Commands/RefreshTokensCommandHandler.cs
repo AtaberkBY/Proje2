@@ -2,7 +2,7 @@ using Application.Common;
 using Application.Features.Abstractions.Authentication;
 using Application.Features.Abstractions.Persistence;
 using Application.Features.Authentication.Token.DTOs;
-using Application.Features.Users.DTOs;
+using Application.Features.Users.GetUser.DTOs;
 using MediatR;
 
 namespace Application.Features.Authentication.Token.Commands;
@@ -18,7 +18,7 @@ public sealed class RefreshTokensCommandHandler(
         if (token is null || token.IsRevoked || token.ExpirationDate <= DateTime.UtcNow)
             return new Error("Auth.InvalidRefreshToken", "Refresh token süresi dolmuş veya geçersiz.", ErrorType.Unauthorized);
 
-        var user = await userRepository.GetUserByFilterAsync(new GetUserQueryDto(Id: token.UserId, Email: null), cancellationToken);
+        var user = await userRepository.GetUserByFilterAsync(new GetUserQueryDto(Id: token.UserId, Email: null), cancellationToken: cancellationToken);
         if (user is null)
             return new Error("User.NotFound", "Kullanıcı bulunamadı.", ErrorType.NotFound);
 

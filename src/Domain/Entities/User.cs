@@ -37,11 +37,21 @@ public class User : BaseEntity
         Role = role;
     }
 
-    public void UpdateEmail(string newEmail)
+    public void SetRole(RoleTypes newRole)
     {
-        if (string.IsNullOrWhiteSpace(newEmail))
-            throw new DomainException("Yeni email boş olamaz.");
+        Role = newRole;
+    }
 
-        Email = newEmail;
+    public void SetUpdateDate()
+    {
+        UpdatedDate = DateTime.UtcNow;
+    }
+
+    public void ChangeRole(RoleTypes newRole)
+    {
+        if (Role == newRole) return;
+
+        SetRole(newRole);
+        SetUpdateDate();
     }
 }

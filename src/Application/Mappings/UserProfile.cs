@@ -1,4 +1,3 @@
-using Application.Features.Authentication.Register.DTOs;
 using Application.Features.Users.DTOs;
 using AutoMapper;
 using Domain.Entities;

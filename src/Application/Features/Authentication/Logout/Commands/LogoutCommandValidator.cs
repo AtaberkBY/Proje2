@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace Application.Features.Authentication.Logout.Commands;
 
-public class LogoutValidator : AbstractValidator<LogoutCommand>
+public class LogoutCommandValidator : AbstractValidator<LogoutCommand>
 {
-    public LogoutValidator()
+    public LogoutCommandValidator()
     {
         RuleFor(x => x.LogoutRequestDto.RefreshToken).NotEmpty().NotNull();
     }

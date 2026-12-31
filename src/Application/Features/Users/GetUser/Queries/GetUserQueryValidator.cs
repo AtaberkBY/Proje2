@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace Application.Features.Users.Queries.GetUser;
+namespace Application.Features.Users.GetUser.Queries;
 
 public sealed class GetUserQueryValidator : AbstractValidator<GetUserQuery>
 {
